@@ -12,6 +12,7 @@ dependencies = [
     "google-adk>=2.14.0",
     "httpx",
     "python-dotenv",
+    "tzdata; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
