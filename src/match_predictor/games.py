@@ -3,10 +3,12 @@
 import csv
 import io
 from datetime import datetime
-from cachetools.func import ttl_cache
+from zoneinfo import ZoneInfo
 
 import httpx
-from zoneinfo import ZoneInfo
+from cachetools.func import ttl_cache
+
+from match_predictor.utils.config import config as app_config
 
 RESULTS_URL = "https://www.football-data.co.uk/mmz4281/2627/E0.csv"
 RECENT = 5
@@ -14,7 +16,8 @@ FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 LEAGUE = "E0"
 UK = ZoneInfo("Europe/London")
 
-@ttl_cache(ttl=600)
+
+@ttl_cache(ttl=app_config["data"]["cache_seconds"])
 def load_games():
     """Get every game played this season.
 
@@ -25,23 +28,26 @@ def load_games():
     Raises:
         httpx.HTTPError: If the website can't be reached.
     """
-    response = httpx.get(RESULTS_URL, timeout=20, follow_redirects=True)
+    response = httpx.get(RESULTS_URL, timeout=app_config["data"]["timeout_seconds"], follow_redirects=True)
     response.raise_for_status()
     text = response.content.decode("utf-8-sig")
     games = []
     for row in csv.DictReader(io.StringIO(text)):
-        if not row['HomeTeam']:
+        if not row["HomeTeam"]:
             continue
-        games.append({
-            "date": datetime.strptime(row["Date"], "%d/%m/%Y").strftime("%Y-%m-%d"),
-            "home": row["HomeTeam"],
-            "away": row["AwayTeam"],
-            "home_goals": int(row["FTHG"]),
-            "away_goals": int(row["FTAG"]),
-            "home_xg": float(row["HxG"]),
-            "away_xg": float(row["AxG"]),
-        })
+        games.append(
+            {
+                "date": datetime.strptime(row["Date"], "%d/%m/%Y").strftime("%Y-%m-%d"),
+                "home": row["HomeTeam"],
+                "away": row["AwayTeam"],
+                "home_goals": int(row["FTHG"]),
+                "away_goals": int(row["FTAG"]),
+                "home_xg": float(row["HxG"]),
+                "away_xg": float(row["AxG"]),
+            }
+        )
     return games
+
 
 def team_view(game, team):
     """Describe a game from one team's side.
@@ -54,7 +60,7 @@ def team_view(game, team):
         A dict with the date, opponent, venue, goals and expected goals
         for and against, and the result: win, draw or loss.
     """
-    if game['home'] == team:
+    if game["home"] == team:
         venue = "home"
         other = "away"
     else:
@@ -69,15 +75,16 @@ def team_view(game, team):
     else:
         result = "loss"
     return {
-    "date": game["date"],
-    "opponent": game[other],
-    "venue": venue,
-    "goals_for": goals_for,
-    "goals_against": goals_against,
-    "xg_for": game[f"{venue}_xg"],
-    "xg_against": game[f"{other}_xg"],
-    "result": result,
+        "date": game["date"],
+        "opponent": game[other],
+        "venue": venue,
+        "goals_for": goals_for,
+        "goals_against": goals_against,
+        "xg_for": game[f"{venue}_xg"],
+        "xg_against": game[f"{other}_xg"],
+        "result": result,
     }
+
 
 def all_games(team: str) -> dict:
     """Get every game a team has played this season, from its own side.
@@ -90,7 +97,7 @@ def all_games(team: str) -> dict:
         an unknown name, an error with the names that work.
     """
     games = load_games()
-    names = {g['home'].lower(): g['home'] for g in games}
+    names = {g["home"].lower(): g["home"] for g in games}
     team = team.strip().lower()
     name = names.get(team)
     if name is None:
@@ -99,8 +106,9 @@ def all_games(team: str) -> dict:
             "message": f"There is no team called {team}. Use a name from the list.",
             "teams": sorted(names.values()),
         }
-    played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
+    played = [team_view(game, name) for game in games if game["home"] == name or game["away"] == name]
     return {"status": "success", "team": name, "games": played}
+
 
 def recent_games(team: str) -> dict:
     """Get a Premier League team's last five games.
@@ -114,9 +122,10 @@ def recent_games(team: str) -> dict:
         the names that work.
     """
     found = all_games(team)
-    if found['status'] == "error":
+    if found["status"] == "error":
         return found
     return {"status": "success", "team": found["team"], "games": found["games"][-RECENT:]}
+
 
 def record(played):
     """Sum up a list of games.
@@ -130,7 +139,7 @@ def record(played):
     """
     if not played:
         return {"games": 0}
-    results = [game['result'] for game in played]
+    results = [game["result"] for game in played]
     return {
         "games": len(played),
         "wins": results.count("win"),
@@ -139,6 +148,7 @@ def record(played):
         "average_xg_for": round(sum(game["xg_for"] for game in played) / len(played), 2),
         "average_xg_against": round(sum(game["xg_against"] for game in played) / len(played), 2),
     }
+
 
 def season_record(team: str) -> dict:
     """Get a Premier League team's record this season, at home and away.
@@ -152,11 +162,12 @@ def season_record(team: str) -> dict:
         unknown name, an error with the names that work.
     """
     found = all_games(team)
-    if found['status'] == "error":
+    if found["status"] == "error":
         return found
-    home = [game for game in found['games'] if game['venue'] == "home"]
-    away = [game for game in found['games'] if game['venue'] == "away"]
+    home = [game for game in found["games"] if game["venue"] == "home"]
+    away = [game for game in found["games"] if game["venue"] == "away"]
     return {"status": "success", "team": found["team"], "home": record(home), "away": record(away)}
+
 
 def upcoming_games():
     """Get the Premier League games that haven't started yet.
@@ -167,18 +178,19 @@ def upcoming_games():
     Raises:
         httpx.HTTPError: If the website can't be reached.
     """
-    response = httpx.get(FIXTURES_URL, timeout=20, follow_redirects=True)
+    response = httpx.get(FIXTURES_URL, timeout=app_config["data"]["timeout_seconds"], follow_redirects=True)
     response.raise_for_status()
     text = response.content.decode("utf-8-sig")
     games = []
     for row in csv.DictReader(io.StringIO(text)):
-        if row['Div'] != LEAGUE:
+        if row["Div"] != LEAGUE:
             continue
         kickoff = datetime.strptime(f"{row['Date']} {row['Time']}", "%d/%m/%Y %H:%M").replace(tzinfo=UK)
         if kickoff <= datetime.now(UK):
             continue
         games.append({"kickoff": kickoff.isoformat(), "home": row["HomeTeam"], "away": row["AwayTeam"]})
     return games
+
 
 if __name__ == "__main__":
     result = season_record(" everton ")

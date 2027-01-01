@@ -153,13 +153,16 @@ In that game, both versions moved from Aston Villa to Bournemouth. Both rounds a
 premier-league-debate-agents/
 │
 ├── README.md
+├── .github/workflows/ci.yml     # GitHub runs ruff and the offline tests on every push
 ├── pyproject.toml               # Package settings: name, dependencies, pytest and ruff config
+├── config.yaml                  # Model, temperature, predictions at once, download timeout and cache time
 ├── .env                         # Not committed: the Gemini API key
 │
 ├── src/match_predictor/         # The installable package: import match_predictor
 │   ├── games.py                 # Downloads the season; the two tools; the next round
 │   ├── predict.py               # Asks both versions, saves their predictions
 │   ├── score.py                 # Brier scores against the real results
+│   ├── utils/config.py          # Reads config.yaml
 │   └── agents/
 │       ├── form_agent/          # Describes one team's form
 │       ├── predictor/           # The single agent
@@ -169,7 +172,7 @@ premier-league-debate-agents/
 │   ├── predictions.jsonl        # Round 1: last five games only
 │   └── predictions_season.jsonl # Round 2: with the full season record
 │
-└── tests/                       # 24 offline tests in 5 files
+└── tests/                       # 28 offline tests in 6 files
 ```
 
 | Part | Lines (rounded) |
@@ -277,7 +280,7 @@ Home win / draw / away win, in percent, with the full season record:
 
 ## Testing
 
-**24 tests pass in about two seconds**, with no downloads, no real model calls and no API key.
+**28 tests pass in about two seconds**, with no downloads, no real model calls and no API key.
 
 | Area | Tests |
 |---|---|
@@ -286,10 +289,22 @@ Home win / draw / away win, in percent, with the full season record:
 | Predicting a round | 3 |
 | Agents | 2 |
 | Debate team, with a fake model | 2 |
+| Settings read from `config.yaml` | 4 |
 
 ```powershell
-python -m pytest
+python -m pytest -m "not llm"
 ```
+
+`-m "not llm"` skips any test marked `llm`, which would call Gemini. None are marked yet, so today it runs all 28.
+
+Before pushing, the same checks GitHub runs:
+
+```powershell
+ruff check .
+ruff format --check .
+```
+
+**CI:** every push to `main` and every pull request runs these checks on GitHub (`.github/workflows/ci.yml`). `GOOGLE_API_KEY` comes from the repository secret, never from a file.
 
 **The tests were tested too.** Bugs were planted one at a time in copies of the code, and the tests caught all of them. These rounds were run by hand and are not part of the repository.
 

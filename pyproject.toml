@@ -12,6 +12,7 @@ dependencies = [
     "google-adk>=2.14.0",
     "httpx",
     "python-dotenv",
+    "pyyaml",
     "tzdata; sys_platform == 'win32'",
 ]
 
@@ -24,6 +25,16 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "llm: calls the Gemini API (needs GOOGLE_API_KEY, costs money). Skip with: pytest -m \"not llm\"",
+]
 
 [tool.ruff]
 line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/W: style errors and whitespace, F: likely bugs (unused or undefined names), I: import order
+select = ["E", "F", "I", "W"]
+# E501 (line too long) is off: ruff format already keeps lines short where it can
+ignore = ["E501"]

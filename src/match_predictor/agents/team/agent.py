@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from match_predictor.agents.form_agent.agent import MODEL
 from match_predictor.agents.predictor.agent import Prediction
 from match_predictor.games import recent_games, season_record
+from match_predictor.utils.config import config as app_config
 
 
 class Case(BaseModel):
@@ -51,46 +52,40 @@ as far as the evidence allows. Soccer is hard to predict, so a chance above
 70 percent should be rare.
 """
 
-SETTINGS = types.GenerateContentConfig(
-    temperature = 0
-)
+SETTINGS = types.GenerateContentConfig(temperature=app_config["llm"]["temperature"])
 
 home_agent = Agent(
-    name = "home_agent",
-    model = MODEL,
-    description = "Argues for the home team.",
-    instruction = CASE_RULES.format(side = "home"),
-    tools = [recent_games, season_record],
-    output_schema = Case,
-    generate_content_config = SETTINGS,
+    name="home_agent",
+    model=MODEL,
+    description="Argues for the home team.",
+    instruction=CASE_RULES.format(side="home"),
+    tools=[recent_games, season_record],
+    output_schema=Case,
+    generate_content_config=SETTINGS,
 )
 
 away_agent = Agent(
-    name = "away_agent",
-    model = MODEL,
-    description = "Argues for the away team.",
-    instruction = CASE_RULES.format(side="away"),
-    tools = [recent_games, season_record],
-    output_schema = Case,
-    generate_content_config = SETTINGS,
+    name="away_agent",
+    model=MODEL,
+    description="Argues for the away team.",
+    instruction=CASE_RULES.format(side="away"),
+    tools=[recent_games, season_record],
+    output_schema=Case,
+    generate_content_config=SETTINGS,
 )
 
 judge = Agent(
-    name = "judge",
-    model = MODEL,
-    description = "Weighs both cases and predicts the result.",
-    instruction = JUDGE_RULES,
-    output_schema = Prediction,
-    generate_content_config = SETTINGS,
+    name="judge",
+    model=MODEL,
+    description="Weighs both cases and predicts the result.",
+    instruction=JUDGE_RULES,
+    output_schema=Prediction,
+    generate_content_config=SETTINGS,
 )
 
-join_cases = JoinNode(name = "join_cases")
+join_cases = JoinNode(name="join_cases")
 
 root_agent = Workflow(
-    name = "team",
-    edges = [
-        ("START", home_agent, join_cases),
-        ("START", away_agent, join_cases),
-        (join_cases, judge)
-    ]
+    name="team",
+    edges=[("START", home_agent, join_cases), ("START", away_agent, join_cases), (join_cases, judge)],
 )
