@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from match_predictor.agents.form_agent.agent import MODEL
 from match_predictor.agents.predictor.agent import Prediction
-from match_predictor.games import recent_games
+from match_predictor.games import recent_games, season_record
 
 
 class Case(BaseModel):
@@ -21,15 +21,16 @@ class Case(BaseModel):
 CASE_RULES = """You argue for the {side} team in a Premier League game. In the message,
 the first team plays at home and the second plays away.
 
-1. Look up both teams with recent_games. Never use results you remember,
-   because they are out of date. If a name is unknown, pick the right one
-   from the tool's list and try again.
+1. Look up both teams with recent_games and season_record. Never use results
+   you remember, because they are out of date. If a name is unknown, pick the
+   right one from the tool's list and try again. The season record covers
+   many more games, so it says more than the last five.
 2. Make the strongest honest case that the {side} team wins. Use its
    strengths and the other team's problems.
 3. Name its biggest weakness too. The judge needs to know it.
 
-Every point needs numbers from the games you looked up. Expected goals (xg)
-say more about how well a team is playing than the score does.
+Every point needs numbers from the tools. Expected goals (xg) say more about
+how well a team is playing than the score does.
 """
 
 JUDGE_RULES = """You decide how a Premier League game is likely to end. You get two cases,
@@ -59,7 +60,7 @@ home_agent = Agent(
     model = MODEL,
     description = "Argues for the home team.",
     instruction = CASE_RULES.format(side = "home"),
-    tools = [recent_games],
+    tools = [recent_games, season_record],
     output_schema = Case,
     generate_content_config = SETTINGS,
 )
@@ -69,7 +70,7 @@ away_agent = Agent(
     model = MODEL,
     description = "Argues for the away team.",
     instruction = CASE_RULES.format(side="away"),
-    tools = [recent_games],
+    tools = [recent_games, season_record],
     output_schema = Case,
     generate_content_config = SETTINGS,
 )

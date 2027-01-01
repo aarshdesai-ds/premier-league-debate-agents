@@ -140,3 +140,15 @@ def test_a_record_counts_results_and_averages_expected_goals():
         "average_xg_against": 1.25,
     }
     assert games.record([]) == {"games": 0}
+
+
+def test_a_season_record_keeps_home_and_away_apart(monkeypatch):
+    monkeypatch.setattr(games, "load_games", lambda: SEASON)
+    answer = games.season_record(" MAN city ")
+    assert answer["status"] == "success" and answer["team"] == "Man City"
+    counts = [
+        [answer[venue][name] for name in ("games", "wins", "draws", "losses")] for venue in ("home", "away")
+    ]
+    assert counts == [[3, 2, 0, 1], [3, 1, 1, 1]]
+    assert answer["home"]["average_xg_for"] == 1.5 and answer["away"]["average_xg_for"] == 0.5
+    assert games.season_record("Manchester City")["teams"] == ["Hull", "Leeds", "Man City"]

@@ -140,6 +140,24 @@ def record(played):
         "average_xg_against": round(sum(game["xg_against"] for game in played) / len(played), 2),
     }
 
+def season_record(team: str) -> dict:
+    """Get a Premier League team's record this season, at home and away.
+
+    Args:
+        team: The team's name, such as Arsenal or Man City.
+
+    Returns:
+        For home and away games separately: the wins, draws and losses,
+        and the average expected goals (xg) for and against. For an
+        unknown name, an error with the names that work.
+    """
+    found = all_games(team)
+    if found['status'] == "error":
+        return found
+    home = [game for game in found['games'] if game['venue'] == "home"]
+    away = [game for game in found['games'] if game['venue'] == "away"]
+    return {"status": "success", "team": found["team"], "home": record(home), "away": record(away)}
+
 def upcoming_games():
     """Get the Premier League games that haven't started yet.
 
@@ -163,7 +181,8 @@ def upcoming_games():
     return games
 
 if __name__ == "__main__":
-    print(len(all_games("leeds")["games"]), len(recent_games("leeds")["games"]))
-    home = [game for game in all_games("leeds")["games"] if game["venue"] == "home"]
-    print(record(home))
-    print(record([]))
+    result = season_record(" everton ")
+    print(result["team"])
+    print(result["home"])
+    print(result["away"])
+    print(season_record("Spurs")["status"])

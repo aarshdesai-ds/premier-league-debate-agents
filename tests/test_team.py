@@ -9,7 +9,7 @@ from google.genai import types
 
 from match_predictor.agents.predictor.agent import Prediction
 from match_predictor.agents.team import agent as team
-from match_predictor.games import recent_games
+from match_predictor.games import recent_games, season_record
 
 PREDICTION = {
     "home_team": "Leeds", "away_team": "Everton", "reason": "Form.", "home_win": 50, "draw": 30, "away_win": 20
@@ -33,7 +33,7 @@ def test_each_agent_argues_for_its_own_side():
     for agent, side in ((team.home_agent, "home"), (team.away_agent, "away")):
         assert f"You argue for the {side} team" in agent.instruction
         assert f"case that the {side} team wins" in agent.instruction
-        assert agent.tools == [recent_games] and agent.output_schema is team.Case
+        assert agent.tools == [recent_games, season_record] and agent.output_schema is team.Case
     assert team.judge.tools == [] and team.judge.output_schema is Prediction
     assert team.judge.instruction == team.JUDGE_RULES
 
