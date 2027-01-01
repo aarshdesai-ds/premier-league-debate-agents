@@ -50,10 +50,20 @@ def test_only_finished_games_predicted_before_kickoff_are_scored(tmp_path):
         {"home": "Hull", "away": "Fulham", "home_goals": 0, "away_goals": 1},
     ]
     leeds = {
-        "home": "Leeds", "away": "Everton", "result": "home_win", "score": 0.38, "guess": 0.505, "right": True
+        "home": "Leeds",
+        "away": "Everton",
+        "result": "home_win",
+        "score": 0.38,
+        "guess": 0.505,
+        "right": True,
     }
     hull = {
-        "home": "Hull", "away": "Fulham", "result": "away_win", "score": 0.98, "guess": 0.785, "right": False
+        "home": "Hull",
+        "away": "Fulham",
+        "result": "away_win",
+        "score": 0.98,
+        "guess": 0.785,
+        "right": False,
     }
     assert score_round(path, games) == [
         {"version": "predictor", **leeds},

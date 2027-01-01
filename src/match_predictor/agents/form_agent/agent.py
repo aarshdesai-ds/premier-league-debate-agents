@@ -27,12 +27,10 @@ Only answer questions about how Premier League teams are playing.
 """
 
 root_agent = Agent(
-    name = "form_agent",
-    model = MODEL,
-    description = "Says how a Premier League team is playing, from its last five games.",
-    instruction = FORM_RULES,
-    tools = [recent_games],
-    generate_content_config = types.GenerateContentConfig(
-        temperature = app_config["llm"]["temperature"]
-    ),
+    name="form_agent",
+    model=MODEL,
+    description="Says how a Premier League team is playing, from its last five games.",
+    instruction=FORM_RULES,
+    tools=[recent_games],
+    generate_content_config=types.GenerateContentConfig(temperature=app_config["llm"]["temperature"]),
 )

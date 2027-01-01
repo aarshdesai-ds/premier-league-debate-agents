@@ -10,7 +10,12 @@ from google.genai import types
 from match_predictor import predict
 
 PREDICTION = {
-    "home_team": "Leeds", "away_team": "Everton", "reason": "Form.", "home_win": 50, "draw": 30, "away_win": 20
+    "home_team": "Leeds",
+    "away_team": "Everton",
+    "reason": "Form.",
+    "home_win": 50,
+    "draw": 30,
+    "away_win": 20,
 }
 CASE = {"team": "Leeds", "points": ["They won."], "weakness": "Tired."}
 
@@ -90,6 +95,9 @@ def test_a_round_saves_every_game_once_and_fills_in_failures(monkeypatch, tmp_pa
     assert run() == []
     assert len(saved()) == 4
     assert {(row["version"], row["home"]) for row in saved()} == {
-        ("predictor", "Leeds"), ("team", "Leeds"), ("predictor", "Arsenal"), ("team", "Arsenal")
+        ("predictor", "Leeds"),
+        ("team", "Leeds"),
+        ("predictor", "Arsenal"),
+        ("team", "Arsenal"),
     }
     assert all(row["prediction"] == PREDICTION and row["kickoff"] and row["saved_at"] for row in saved())

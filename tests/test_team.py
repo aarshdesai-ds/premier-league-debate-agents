@@ -12,7 +12,12 @@ from match_predictor.agents.team import agent as team
 from match_predictor.games import recent_games, season_record
 
 PREDICTION = {
-    "home_team": "Leeds", "away_team": "Everton", "reason": "Form.", "home_win": 50, "draw": 30, "away_win": 20
+    "home_team": "Leeds",
+    "away_team": "Everton",
+    "reason": "Form.",
+    "home_win": 50,
+    "draw": 30,
+    "away_win": 20,
 }
 
 

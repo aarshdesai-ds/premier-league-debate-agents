@@ -1,4 +1,5 @@
 """Score the saved predictions against the real results."""
+
 import json
 from datetime import datetime
 
@@ -7,6 +8,7 @@ from match_predictor.predict import FIRST_FILE, PREDICTIONS_FILE
 
 RESULTS = ("home_win", "draw", "away_win")
 GUESS = {"home_win": 42, "draw": 30, "away_win": 28}
+
 
 def result_of(game):
     """Say how a game ended.
@@ -17,11 +19,12 @@ def result_of(game):
     Returns:
         "home_win", "draw" or "away_win".
     """
-    if game['home_goals'] > game['away_goals']:
+    if game["home_goals"] > game["away_goals"]:
         return "home_win"
-    elif game['home_goals'] == game['away_goals']:
+    elif game["home_goals"] == game["away_goals"]:
         return "draw"
     return "away_win"
+
 
 def brier_score(chances, result):
     """Measure how far a prediction was from the result.
@@ -37,8 +40,9 @@ def brier_score(chances, result):
     for name in RESULTS:
         chance = chances[name] / 100
         happened = 1 if name == result else 0
-        total += (chance - happened)**2
+        total += (chance - happened) ** 2
     return round(total, 3)
+
 
 def score_round(path, games):
     """Score every saved prediction whose game is over.
@@ -54,28 +58,31 @@ def score_round(path, games):
         prediction's score, the score of a simple guess, and whether the
         favorite was right.
     """
-    results = {(game['home'], game['away']) : result_of(game) for game in games}
+    results = {(game["home"], game["away"]): result_of(game) for game in games}
     rows = []
     for line in path.read_text(encoding="utf-8").split("\n"):
         if line.strip():
             saved = json.loads(line)
-            result = results.get((saved['home'], saved['away']))
+            result = results.get((saved["home"], saved["away"]))
             if result is None:
                 continue
             if datetime.fromisoformat(saved["saved_at"]) >= datetime.fromisoformat(saved["kickoff"]):
                 continue
-            chances = saved['prediction']
+            chances = saved["prediction"]
             favorite = max(RESULTS, key=chances.get)
-            rows.append({
-                "version": saved["version"],
-                "home": saved["home"],
-                "away": saved["away"],
-                "result": result,
-                "score": brier_score(chances, result),
-                "guess": brier_score(GUESS, result),
-                "right": favorite == result,
-            })
+            rows.append(
+                {
+                    "version": saved["version"],
+                    "home": saved["home"],
+                    "away": saved["away"],
+                    "result": result,
+                    "score": brier_score(chances, result),
+                    "guess": brier_score(GUESS, result),
+                    "right": favorite == result,
+                }
+            )
     return rows
+
 
 def summarize(rows):
     """Average the scores of each version.
@@ -90,7 +97,7 @@ def summarize(rows):
     """
     summary = {}
     for version in ("predictor", "team"):
-        mine = [row for row in rows if row['version'] == version]
+        mine = [row for row in rows if row["version"] == version]
         if not mine:
             continue
         summary[version] = {
@@ -101,12 +108,15 @@ def summarize(rows):
         }
     return summary
 
+
 if __name__ == "__main__":
     games = load_games()
     for path in (FIRST_FILE, PREDICTIONS_FILE):
         rows = score_round(path, games)
         print(path.stem, len(rows), "scored")
         for row in rows:
-            print(" ", row["version"], row["home"], "vs", row["away"], row["result"], row["score"], row["right"])
+            print(
+                " ", row["version"], row["home"], "vs", row["away"], row["result"], row["score"], row["right"]
+            )
         for version, numbers in summarize(rows).items():
             print(" ", version, numbers)

@@ -41,13 +41,11 @@ as far as the evidence allows. Soccer is hard to predict, so a chance above
 """
 
 root_agent = Agent(
-    name = "predictor",
-    model = MODEL,
-    description = "Predicts the result of a Premier League game.",
-    instruction = PREDICT_RULES,
-    tools = [recent_games, season_record],
-    output_schema = Prediction,
-    generate_content_config = types.GenerateContentConfig(
-        temperature = app_config["llm"]["temperature"]
-    ),
+    name="predictor",
+    model=MODEL,
+    description="Predicts the result of a Premier League game.",
+    instruction=PREDICT_RULES,
+    tools=[recent_games, season_record],
+    output_schema=Prediction,
+    generate_content_config=types.GenerateContentConfig(temperature=app_config["llm"]["temperature"]),
 )
