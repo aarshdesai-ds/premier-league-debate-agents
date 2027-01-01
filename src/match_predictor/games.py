@@ -5,9 +5,13 @@ import io
 from datetime import datetime
 
 import httpx
+from zoneinfo import ZoneInfo
 
 RESULTS_URL = "https://www.football-data.co.uk/mmz4281/2627/E0.csv"
 RECENT = 5
+FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
+LEAGUE = "E0"
+UK = ZoneInfo("Europe/London")
 
 def load_games():
     """Get every game played this season.
@@ -96,10 +100,31 @@ def recent_games(team: str) -> dict:
         }
     played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
     return {"status": "success", "team": name, "games": played[-RECENT:]}
-    
+
+def upcoming_games():
+    """Get the Premier League games that haven't started yet.
+
+    Returns:
+        A list of dicts with the kickoff time and both teams.
+
+    Raises:
+        httpx.HTTPError: If the website can't be reached.
+    """
+    response = httpx.get(FIXTURES_URL, timeout=20, follow_redirects=True)
+    response.raise_for_status()
+    text = response.content.decode("utf-8-sig")
+    games = []
+    for row in csv.DictReader(io.StringIO(text)):
+        if row['Div'] != LEAGUE:
+            continue
+        kickoff = datetime.strptime(f"{row['Date']} {row['Time']}", "%d/%m/%Y %H:%M").replace(tzinfo=UK)
+        if kickoff <= datetime.now(UK):
+            continue
+        games.append({"kickoff": kickoff.isoformat(), "home": row["HomeTeam"], "away": row["AwayTeam"]})
+    return games
+
 if __name__ == "__main__":
-    result = recent_games(" arsenal ")
-    print(result["team"], len(result["games"]))
-    for game in result["games"]:
-        print(game["date"], game["venue"], game["opponent"], game["goals_for"], game["goals_against"], game["result"])
-    print(recent_games("Manchester City")["message"])
+    games = upcoming_games()
+    print(len(games))
+    for game in games:
+        print(game["kickoff"], game["home"], "vs", game["away"])

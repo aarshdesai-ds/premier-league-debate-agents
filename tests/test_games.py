@@ -1,5 +1,7 @@
 """Tests for the season's games. Nothing is downloaded."""
 
+from datetime import datetime
+
 import httpx
 import pytest
 
@@ -92,3 +94,24 @@ def test_an_unknown_team_gets_the_names_that_work(monkeypatch):
     answer = games.recent_games("Manchester City")
     assert answer["status"] == "error"
     assert answer["teams"] == ["Hull", "Leeds", "Man City"]
+
+
+def test_only_premier_league_games_that_have_not_started_are_listed(monkeypatch):
+    now = datetime(2026, 8, 22, 15, 0, tzinfo=games.UK)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    page = """Div,Date,Time,HomeTeam,AwayTeam
+E0,22/08/2026,12:30,Hull,Leeds
+E0,22/08/2026,15:00,Everton,Fulham
+E1,22/08/2026,17:30,Derby,Stoke
+E0,22/08/2026,15:30,Arsenal,Chelsea
+"""
+    answer_with(monkeypatch, 200, page)
+    monkeypatch.setattr(games, "datetime", Clock)
+    assert games.upcoming_games() == [
+        {"kickoff": "2026-08-22T15:30:00+01:00", "home": "Arsenal", "away": "Chelsea"}
+    ]
