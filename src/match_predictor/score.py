@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 
 from match_predictor.games import load_games
-from match_predictor.predict import PREDICTIONS_FILE, FIRST_FILE
+from match_predictor.predict import FIRST_FILE, PREDICTIONS_FILE
 
 RESULTS = ("home_win", "draw", "away_win")
 GUESS = {"home_win": 42, "draw": 30, "away_win": 28}

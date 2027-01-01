@@ -3,10 +3,10 @@
 import csv
 import io
 from datetime import datetime
-from cachetools.func import ttl_cache
+from zoneinfo import ZoneInfo
 
 import httpx
-from zoneinfo import ZoneInfo
+from cachetools.func import ttl_cache
 
 from match_predictor.utils.config import config as app_config
 
