@@ -16,6 +16,7 @@ E0,05/09/2026,15:00,Hull,Arsenal,1,1,D,0.5,2.1
 
 def answer_with(monkeypatch, status, text=""):
     """Make the website answer with this page."""
+    getattr(games.load_games, "cache_clear", lambda: None)()
     response = httpx.Response(
         status, content=text.encode("utf-8-sig"), request=httpx.Request("GET", games.RESULTS_URL)
     )
