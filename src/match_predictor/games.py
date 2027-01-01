@@ -3,7 +3,7 @@
 import csv
 import io
 from datetime import datetime
-from functools import lru_cache
+from cachetools.func import ttl_cache
 
 import httpx
 from zoneinfo import ZoneInfo
@@ -14,7 +14,7 @@ FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 LEAGUE = "E0"
 UK = ZoneInfo("Europe/London")
 
-@lru_cache
+@ttl_cache(ttl=600)
 def load_games():
     """Get every game played this season.
 
