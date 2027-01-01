@@ -20,7 +20,8 @@ USER_ID = "predictions"
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 VERSIONS = (predictor, team)
 AT_ONCE = 4
-PREDICTIONS_FILE = PROJECT_DIR / "data" / "predictions.jsonl"
+FIRST_FILE = PROJECT_DIR / "data" / "predictions.jsonl"
+PREDICTIONS_FILE = PROJECT_DIR / "data" / "predictions_season.jsonl"
 
 async def ask(agent, message):
     """Ask one version to predict a game.

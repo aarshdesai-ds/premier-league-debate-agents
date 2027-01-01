@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 
 from match_predictor.games import load_games
-from match_predictor.predict import PREDICTIONS_FILE
+from match_predictor.predict import PREDICTIONS_FILE, FIRST_FILE
 
 RESULTS = ("home_win", "draw", "away_win")
 GUESS = {"home_win": 42, "draw": 30, "away_win": 28}
@@ -102,8 +102,11 @@ def summarize(rows):
     return summary
 
 if __name__ == "__main__":
-    rows = score_round(PREDICTIONS_FILE, load_games())
-    for row in rows:
-        print(row["version"], row["home"], "vs", row["away"], row["result"], row["score"], row["right"])
-    for version, numbers in summarize(rows).items():
-        print(version, numbers)
+    games = load_games()
+    for path in (FIRST_FILE, PREDICTIONS_FILE):
+        rows = score_round(path, games)
+        print(path.stem, len(rows), "scored")
+        for row in rows:
+            print(" ", row["version"], row["home"], "vs", row["away"], row["result"], row["score"], row["right"])
+        for version, numbers in summarize(rows).items():
+            print(" ", version, numbers)
