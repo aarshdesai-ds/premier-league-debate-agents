@@ -8,13 +8,15 @@ from cachetools.func import ttl_cache
 import httpx
 from zoneinfo import ZoneInfo
 
+from match_predictor.utils.config import config as app_config
+
 RESULTS_URL = "https://www.football-data.co.uk/mmz4281/2627/E0.csv"
 RECENT = 5
 FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 LEAGUE = "E0"
 UK = ZoneInfo("Europe/London")
 
-@ttl_cache(ttl=600)
+@ttl_cache(ttl=app_config["data"]["cache_seconds"])
 def load_games():
     """Get every game played this season.
 
@@ -25,7 +27,7 @@ def load_games():
     Raises:
         httpx.HTTPError: If the website can't be reached.
     """
-    response = httpx.get(RESULTS_URL, timeout=20, follow_redirects=True)
+    response = httpx.get(RESULTS_URL, timeout=app_config["data"]["timeout_seconds"], follow_redirects=True)
     response.raise_for_status()
     text = response.content.decode("utf-8-sig")
     games = []
@@ -167,7 +169,7 @@ def upcoming_games():
     Raises:
         httpx.HTTPError: If the website can't be reached.
     """
-    response = httpx.get(FIXTURES_URL, timeout=20, follow_redirects=True)
+    response = httpx.get(FIXTURES_URL, timeout=app_config["data"]["timeout_seconds"], follow_redirects=True)
     response.raise_for_status()
     text = response.content.decode("utf-8-sig")
     games = []

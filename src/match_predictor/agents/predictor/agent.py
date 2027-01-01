@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from match_predictor.agents.form_agent.agent import MODEL
 from match_predictor.games import recent_games, season_record
+from match_predictor.utils.config import config as app_config
 
 
 class Prediction(BaseModel):
@@ -47,6 +48,6 @@ root_agent = Agent(
     tools = [recent_games, season_record],
     output_schema = Prediction,
     generate_content_config = types.GenerateContentConfig(
-        temperature = 0
+        temperature = app_config["llm"]["temperature"]
     ),
 )

@@ -1,0 +1,14 @@
+# Match predictor settings. Two numbers stay in the code, because the
+# model's instructions say them in words: the last five games (RECENT in
+# games.py) and the 42/30/28 baseline (GUESS in score.py).
+
+llm:                          # all five agents
+  model: gemini-3.8-flash
+  temperature: 0
+
+predict:
+  at_once: 4                  # how many predictions run at the same time
+
+data:                         # downloads from football-data.co.uk
+  timeout_seconds: 20
+  cache_seconds: 600          # how long the season's games are kept before downloading again

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from match_predictor.agents.form_agent.agent import MODEL
 from match_predictor.agents.predictor.agent import Prediction
 from match_predictor.games import recent_games, season_record
+from match_predictor.utils.config import config as app_config
 
 
 class Case(BaseModel):
@@ -52,7 +53,7 @@ as far as the evidence allows. Soccer is hard to predict, so a chance above
 """
 
 SETTINGS = types.GenerateContentConfig(
-    temperature = 0
+    temperature = app_config["llm"]["temperature"]
 )
 
 home_agent = Agent(

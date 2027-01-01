@@ -4,8 +4,9 @@ from google.adk.agents import Agent
 from google.genai import types
 
 from match_predictor.games import recent_games
+from match_predictor.utils.config import config as app_config
 
-MODEL = "gemini-3.8-flash"
+MODEL = app_config["llm"]["model"]
 
 FORM_RULES = """You describe how a Premier League team is playing right now.
 
@@ -32,6 +33,6 @@ root_agent = Agent(
     instruction = FORM_RULES,
     tools = [recent_games],
     generate_content_config = types.GenerateContentConfig(
-        temperature = 0
+        temperature = app_config["llm"]["temperature"]
     ),
 )

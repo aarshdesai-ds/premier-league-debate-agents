@@ -14,12 +14,13 @@ from match_predictor.agents.predictor.agent import Prediction
 from match_predictor.agents.predictor.agent import root_agent as predictor
 from match_predictor.agents.team.agent import root_agent as team
 from match_predictor.games import UK, upcoming_games
+from match_predictor.utils.config import config as app_config
 
 APP_NAME = "match_predictor"
 USER_ID = "predictions"
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 VERSIONS = (predictor, team)
-AT_ONCE = 4
+AT_ONCE = app_config["predict"]["at_once"]
 FIRST_FILE = PROJECT_DIR / "data" / "predictions.jsonl"
 PREDICTIONS_FILE = PROJECT_DIR / "data" / "predictions_season.jsonl"
 
