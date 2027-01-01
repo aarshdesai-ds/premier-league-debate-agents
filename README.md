@@ -153,6 +153,7 @@ In that game, both versions moved from Aston Villa to Bournemouth. Both rounds a
 premier-league-debate-agents/
 │
 ├── README.md
+├── .github/workflows/ci.yml     # GitHub runs ruff and the offline tests on every push
 ├── pyproject.toml               # Package settings: name, dependencies, pytest and ruff config
 ├── config.yaml                  # Model, temperature, predictions at once, download timeout and cache time
 ├── .env                         # Not committed: the Gemini API key
@@ -291,8 +292,19 @@ Home win / draw / away win, in percent, with the full season record:
 | Settings read from `config.yaml` | 4 |
 
 ```powershell
-python -m pytest
+python -m pytest -m "not llm"
 ```
+
+`-m "not llm"` skips any test marked `llm`, which would call Gemini. None are marked yet, so today it runs all 28.
+
+Before pushing, the same checks GitHub runs:
+
+```powershell
+ruff check .
+ruff format --check .
+```
+
+**CI:** every push to `main` and every pull request runs these checks on GitHub (`.github/workflows/ci.yml`). `GOOGLE_API_KEY` comes from the repository secret, never from a file.
 
 **The tests were tested too.** Bugs were planted one at a time in copies of the code, and the tests caught all of them. These rounds were run by hand and are not part of the repository.
 
