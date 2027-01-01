@@ -39,3 +39,56 @@ def test_a_broken_website_raises_an_error(monkeypatch):
     answer_with(monkeypatch, 503)
     with pytest.raises(httpx.HTTPError):
         games.load_games()
+
+
+def played(day, home, away, home_goals, away_goals):
+    return {
+        "date": f"2026-09-{day:02}",
+        "home": home,
+        "away": away,
+        "home_goals": home_goals,
+        "away_goals": away_goals,
+        "home_xg": 1.5,
+        "away_xg": 0.5,
+    }
+
+
+SEASON = [
+    played(1, "Man City", "Hull", 1, 0),
+    played(2, "Hull", "Man City", 2, 2),
+    played(3, "Leeds", "Hull", 5, 5),
+    played(4, "Leeds", "Man City", 0, 3),
+    played(5, "Man City", "Leeds", 0, 1),
+    played(6, "Man City", "Hull", 4, 0),
+    played(7, "Hull", "Man City", 1, 0),
+]
+
+
+def test_recent_games_are_the_last_five_from_the_teams_side(monkeypatch):
+    monkeypatch.setattr(games, "load_games", lambda: SEASON)
+    answer = games.recent_games(" MAN city ")
+    assert answer["status"] == "success" and answer["team"] == "Man City"
+    assert [(g["date"][-1], g["venue"], g["result"]) for g in answer["games"]] == [
+        ("2", "away", "draw"),
+        ("4", "away", "win"),
+        ("5", "home", "loss"),
+        ("6", "home", "win"),
+        ("7", "away", "loss"),
+    ]
+    assert answer["games"][1] == {
+        "date": "2026-09-04",
+        "opponent": "Leeds",
+        "venue": "away",
+        "goals_for": 3,
+        "goals_against": 0,
+        "xg_for": 0.5,
+        "xg_against": 1.5,
+        "result": "win",
+    }
+
+
+def test_an_unknown_team_gets_the_names_that_work(monkeypatch):
+    monkeypatch.setattr(games, "load_games", lambda: SEASON)
+    answer = games.recent_games("Manchester City")
+    assert answer["status"] == "error"
+    assert answer["teams"] == ["Hull", "Leeds", "Man City"]

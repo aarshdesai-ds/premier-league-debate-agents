@@ -7,6 +7,7 @@ from datetime import datetime
 import httpx
 
 RESULTS_URL = "https://www.football-data.co.uk/mmz4281/2627/E0.csv"
+RECENT = 5
 
 def load_games():
     """Get every game played this season.
@@ -36,7 +37,69 @@ def load_games():
         })
     return games
 
-if __name__ == "__main__":
+def team_view(game, team):
+    """Describe a game from one team's side.
+
+    Args:
+        game: A game from load_games.
+        team: One of its two teams.
+
+    Returns:
+        A dict with the date, opponent, venue, goals and expected goals
+        for and against, and the result: win, draw or loss.
+    """
+    if game['home'] == team:
+        venue = "home"
+        other = "away"
+    else:
+        venue = "away"
+        other = "home"
+    goals_for = game[f"{venue}_goals"]
+    goals_against = game[f"{other}_goals"]
+    if goals_for == goals_against:
+        result = "draw"
+    elif goals_for > goals_against:
+        result = "win"
+    else:
+        result = "loss"
+    return {
+    "date": game["date"],
+    "opponent": game[other],
+    "venue": venue,
+    "goals_for": goals_for,
+    "goals_against": goals_against,
+    "xg_for": game[f"{venue}_xg"],
+    "xg_against": game[f"{other}_xg"],
+    "result": result,
+    }
+
+def recent_games(team: str) -> dict:
+    """Get a Premier League team's last five games.
+
+    Args:
+        team: The team's name, such as Arsenal or Man City.
+
+    Returns:
+        The games, oldest first, with the score, expected goals (xg) and
+        result from the team's side. For an unknown name, an error with
+        the names that work.
+    """
     games = load_games()
-    print(len(games))
-    print(games[0])
+    names = {g['home'].lower(): g['home'] for g in games}
+    team = team.strip().lower()
+    name = names.get(team)
+    if name is None:
+        return {
+            "status": "error",
+            "message": f"There is no team called {team}. Use a name from the list.",
+            "teams": sorted(names.values()),
+        }
+    played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
+    return {"status": "success", "team": name, "games": played[-RECENT:]}
+    
+if __name__ == "__main__":
+    result = recent_games(" arsenal ")
+    print(result["team"], len(result["games"]))
+    for game in result["games"]:
+        print(game["date"], game["venue"], game["opponent"], game["goals_for"], game["goals_against"], game["result"])
+    print(recent_games("Manchester City")["message"])
