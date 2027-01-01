@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from match_predictor.score import brier_score, result_of, score_round
+from match_predictor.score import brier_score, result_of, score_round, summarize
 
 
 @pytest.mark.parametrize("home, away, result", [(2, 1, "home_win"), (0, 0, "draw"), (1, 3, "away_win")])
@@ -60,3 +60,16 @@ def test_only_finished_games_predicted_before_kickoff_are_scored(tmp_path):
         {"version": "team", **leeds},
         {"version": "predictor", **hull},
     ]
+
+
+def test_each_version_gets_its_own_averages():
+    rows = [
+        {"version": "predictor", "score": 0.3, "guess": 0.5, "right": True},
+        {"version": "predictor", "score": 1.0, "guess": 0.7, "right": False},
+        {"version": "team", "score": 0.4, "guess": 0.5, "right": True},
+    ]
+    one = {"games": 2, "right": 1, "score": 0.65, "guess": 0.6}
+    three = {"games": 1, "right": 1, "score": 0.4, "guess": 0.5}
+    assert summarize(rows) == {"predictor": one, "team": three}
+    assert summarize(rows[:2]) == {"predictor": one}
+    assert summarize([]) == {}

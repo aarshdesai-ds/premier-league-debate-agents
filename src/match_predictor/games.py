@@ -79,16 +79,15 @@ def team_view(game, team):
     "result": result,
     }
 
-def recent_games(team: str) -> dict:
-    """Get a Premier League team's last five games.
+def all_games(team: str) -> dict:
+    """Get every game a team has played this season, from its own side.
 
     Args:
-        team: The team's name, such as Arsenal or Man City.
+        team: The team's name, as a person or a model wrote it.
 
     Returns:
-        The games, oldest first, with the score, expected goals (xg) and
-        result from the team's side. For an unknown name, an error with
-        the names that work.
+        A dict with the team's real name and its games, oldest first. For
+        an unknown name, an error with the names that work.
     """
     games = load_games()
     names = {g['home'].lower(): g['home'] for g in games}
@@ -101,7 +100,45 @@ def recent_games(team: str) -> dict:
             "teams": sorted(names.values()),
         }
     played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
-    return {"status": "success", "team": name, "games": played[-RECENT:]}
+    return {"status": "success", "team": name, "games": played}
+
+def recent_games(team: str) -> dict:
+    """Get a Premier League team's last five games.
+
+    Args:
+        team: The team's name, such as Arsenal or Man City.
+
+    Returns:
+        The games, oldest first, with the score, expected goals (xg) and
+        result from the team's side. For an unknown name, an error with
+        the names that work.
+    """
+    found = all_games(team)
+    if found['status'] == "error":
+        return found
+    return {"status": "success", "team": found["team"], "games": found["games"][-RECENT:]}
+
+def record(played):
+    """Sum up a list of games.
+
+    Args:
+        played: Games from all_games.
+
+    Returns:
+        How many games there were, the wins, draws and losses, and the
+        average expected goals (xg) for and against.
+    """
+    if not played:
+        return {"games": 0}
+    results = [game['result'] for game in played]
+    return {
+        "games": len(played),
+        "wins": results.count("win"),
+        "draws": results.count("draw"),
+        "losses": results.count("loss"),
+        "average_xg_for": round(sum(game["xg_for"] for game in played) / len(played), 2),
+        "average_xg_against": round(sum(game["xg_against"] for game in played) / len(played), 2),
+    }
 
 def upcoming_games():
     """Get the Premier League games that haven't started yet.
@@ -126,7 +163,7 @@ def upcoming_games():
     return games
 
 if __name__ == "__main__":
-    games = upcoming_games()
-    print(len(games))
-    for game in games:
-        print(game["kickoff"], game["home"], "vs", game["away"])
+    print(len(all_games("leeds")["games"]), len(recent_games("leeds")["games"]))
+    home = [game for game in all_games("leeds")["games"] if game["venue"] == "home"]
+    print(record(home))
+    print(record([]))

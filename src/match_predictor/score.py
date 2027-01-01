@@ -77,8 +77,33 @@ def score_round(path, games):
             })
     return rows
 
+def summarize(rows):
+    """Average the scores of each version.
+
+    Args:
+        rows: The scored predictions, from score_round.
+
+    Returns:
+        A dict with, for each version, how many "games" were scored, how
+        many favorites were "right", and the average "score" and "guess".
+        A version without scored games is left out.
+    """
+    summary = {}
+    for version in ("predictor", "team"):
+        mine = [row for row in rows if row['version'] == version]
+        if not mine:
+            continue
+        summary[version] = {
+            "games": len(mine),
+            "right": sum(row["right"] for row in mine),
+            "score": round(sum(row["score"] for row in mine) / len(mine), 3),
+            "guess": round(sum(row["guess"] for row in mine) / len(mine), 3),
+        }
+    return summary
+
 if __name__ == "__main__":
-    print(score_round(PREDICTIONS_FILE, load_games()))
-    made_up = [{"home": "Leeds", "away": "Everton", "home_goals": 2, "away_goals": 1}]
-    for row in score_round(PREDICTIONS_FILE, made_up):
-        print(row["version"], row["result"], row["score"], row["guess"], row["right"])
+    rows = score_round(PREDICTIONS_FILE, load_games())
+    for row in rows:
+        print(row["version"], row["home"], "vs", row["away"], row["result"], row["score"], row["right"])
+    for version, numbers in summarize(rows).items():
+        print(version, numbers)

@@ -116,3 +116,27 @@ E0,22/08/2026,15:30,Arsenal,Chelsea
     assert games.upcoming_games() == [
         {"kickoff": "2026-08-22T15:30:00+01:00", "home": "Arsenal", "away": "Chelsea"}
     ]
+
+
+def test_all_games_has_the_whole_season(monkeypatch):
+    monkeypatch.setattr(games, "load_games", lambda: SEASON)
+    answer = games.all_games(" MAN city ")
+    assert answer["status"] == "success" and answer["team"] == "Man City"
+    assert [game["date"][-1] for game in answer["games"]] == ["1", "2", "4", "5", "6", "7"]
+    assert games.all_games("Manchester City")["teams"] == ["Hull", "Leeds", "Man City"]
+
+
+def test_a_record_counts_results_and_averages_expected_goals():
+    def game(result, xg_for, xg_against):
+        return {"result": result, "xg_for": xg_for, "xg_against": xg_against}
+
+    played = [game("win", 2.0, 0.5), game("draw", 1.0, 1.0), game("win", 2.0, 0.5), game("loss", 0.0, 3.0)]
+    assert games.record(played) == {
+        "games": 4,
+        "wins": 2,
+        "draws": 1,
+        "losses": 1,
+        "average_xg_for": 1.25,
+        "average_xg_against": 1.25,
+    }
+    assert games.record([]) == {"games": 0}
